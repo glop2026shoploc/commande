@@ -36,6 +36,7 @@ class CommandeSecurityTest {
     @BeforeEach
     void setUp() {
         RestAssured.port = port;
+        RestAssured.basePath = "/api/commande";
     }
 
     @Test

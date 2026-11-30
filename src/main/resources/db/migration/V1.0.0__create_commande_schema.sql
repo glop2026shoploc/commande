@@ -8,6 +8,7 @@ CREATE TABLE order_status
 );
 
 INSERT INTO order_status (name) VALUES
+('PAID'),
 ('IN_PROGRESS'),
 ('READY'),
 ('COLLECTED'),

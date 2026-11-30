@@ -23,7 +23,7 @@ spring:
         open-in-view: false
 
 app:
-  secret-key: ${APP_SECRET_KEY}
+  secret-key: ${APP_SECRET_KEY:}
 
 eureka:
   client:

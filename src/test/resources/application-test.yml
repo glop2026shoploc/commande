@@ -1,0 +1,2 @@
+app:
+    secret-key: cle-de-test-pour-commande-au-moins-32-octets

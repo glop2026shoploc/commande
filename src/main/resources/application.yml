@@ -4,6 +4,8 @@ server:
     context-path: /api/commande
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: commande
     

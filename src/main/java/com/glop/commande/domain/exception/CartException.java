@@ -1,0 +1,45 @@
+package com.glop.commande.domain.exception;
+
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
+public class CartException extends RuntimeException {
+    private final HttpStatus status;
+    private final String code;
+
+    public CartException(HttpStatus status, String code, String message) {
+        super(message);
+        this.status = status;
+        this.code = code;
+    }
+
+    public static CartException productNotFound() {
+        return new CartException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Ce produit n'est pas vendu par ce commerçant.");
+    }
+
+    public static CartException productUnavailable(String productName, int stock) {
+        String message = stock <= 0
+                ? productName + " n'est plus disponible."
+                : "Il ne reste que " + stock + " " + productName + " en stock.";
+        return new CartException(HttpStatus.CONFLICT, "PRODUCT_UNAVAILABLE", message);
+    }
+
+    public static CartException otherShop() {
+        return new CartException(HttpStatus.CONFLICT, "CART_OTHER_SHOP",
+                "Votre panier contient déjà des articles d'un autre commerçant. Videz-le pour commander ici.");
+    }
+
+    public static CartException itemNotFound() {
+        return new CartException(HttpStatus.NOT_FOUND, "CART_ITEM_NOT_FOUND", "Cet article n'est pas dans votre panier.");
+    }
+
+    public static CartException invalidRequest(String message) {
+        return new CartException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", message);
+    }
+
+    public static CartException catalogueUnavailable() {
+        return new CartException(HttpStatus.SERVICE_UNAVAILABLE, "CATALOGUE_UNAVAILABLE",
+                "Impossible de vérifier la disponibilité des articles pour le moment.");
+    }
+}

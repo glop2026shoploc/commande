@@ -5,6 +5,7 @@ import com.glop.commande.out.postgresdb.entity.WalletEntity;
 import com.glop.commande.out.postgresdb.repository.WalletRepository;
 import io.jsonwebtoken.Jwts;
 import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,6 +87,54 @@ class WalletControllerTest {
         .then()
                 .statusCode(200)
                 .body("balance", equalTo(42.5f));
+    }
+
+    @Test
+    void clientCanRechargeHisWallet() {
+        UUID clientId = UUID.randomUUID();
+        String token = token("CLIENT", clientId);
+
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body("{\"amount\": 20.50}")
+        .when()
+                .post("/wallet/recharge")
+        .then()
+                .statusCode(200)
+                .body("balance", equalTo(20.5f));
+
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+        .when()
+                .get("/wallet")
+        .then()
+                .statusCode(200)
+                .body("balance", equalTo(20.5f));
+    }
+
+    @Test
+    void rechargeOver200IsRefused() {
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", UUID.randomUUID()))
+                .contentType(ContentType.JSON)
+                .body("{\"amount\": 250}")
+        .when()
+                .post("/wallet/recharge")
+        .then()
+                .statusCode(400);
+    }
+
+    @Test
+    void merchantCannotRechargeAWallet() {
+        given()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", UUID.randomUUID()))
+                .contentType(ContentType.JSON)
+                .body("{\"amount\": 20}")
+        .when()
+                .post("/wallet/recharge")
+        .then()
+                .statusCode(403);
     }
 
     private String token(String role, UUID clientId) {

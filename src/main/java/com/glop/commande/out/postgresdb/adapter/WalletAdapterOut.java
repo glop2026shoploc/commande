@@ -24,4 +24,15 @@ public class WalletAdapterOut implements WalletPortOut {
         }
         return walletOutMapper.toWalletModel(wallet);
     }
+
+    @Override
+    public WalletModel save(WalletModel wallet) {
+        WalletEntity entity = walletRepository.findByClientId(wallet.getClientId());
+        if (entity == null) {
+            entity = new WalletEntity();
+            entity.setClientId(wallet.getClientId());
+        }
+        entity.setBalance(wallet.getBalance());
+        return walletOutMapper.toWalletModel(walletRepository.save(entity));
+    }
 }

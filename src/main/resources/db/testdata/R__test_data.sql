@@ -4,6 +4,10 @@
 --  Commandes de Julie (client@lille.fr) chez Meert, une par statut.
 --  client_id = 00000000-...-0601 (claim "clientId" du JWT, ≠ user_id 0501)
 
+-- Script rejoué à chaque modification : on repart de zéro (les lignes partent en cascade)
+DELETE FROM orders
+WHERE order_id BETWEEN '00000000-0000-0000-0000-000000000901' AND '00000000-0000-0000-0000-000000000999';
+
 INSERT INTO orders (order_id, client_id, shop_id, order_status_id, ready_at, pickup_deadline, collected_at,
                     total_price, qr_token, pickup_code)
 VALUES ('00000000-0000-0000-0000-000000000901', '00000000-0000-0000-0000-000000000601', '00000000-0000-0000-0000-000000000411',

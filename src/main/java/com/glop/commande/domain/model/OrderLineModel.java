@@ -19,6 +19,5 @@ public class OrderLineModel {
     private Integer quantity;
     private PaymentMode paymentMode;
     private BigDecimal unitPrice;
-    /** null : le produit ne peut pas être payé en points. */
     private Integer unitPoints;
 }

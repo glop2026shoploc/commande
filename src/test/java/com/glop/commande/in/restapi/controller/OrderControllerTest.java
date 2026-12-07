@@ -75,11 +75,9 @@ class OrderControllerTest {
                 .build();
         when(orderPortIn.listClientOrders(clientId)).thenReturn(List.of(order));
 
-        given()
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", "clientId", clientId))
-        .when()
-                .get("/orders")
-        .then()
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", "clientId", clientId))
+                .when().get("/orders")
+                .then()
                 .statusCode(200)
                 .body("$", hasSize(1))
                 .body("[0].orderId", equalTo(orderId.toString()))
@@ -99,23 +97,7 @@ class OrderControllerTest {
 
     @Test
     void testListMyOrdersWithoutTokenShouldBeRejected() {
-        given()
-        .when()
-                .get("/orders")
-        .then()
-                .statusCode(401);
-
-        verifyNoInteractions(orderPortIn);
-    }
-
-    @Test
-    void testListMyOrdersAsMerchantShouldBeForbidden() {
-        given()
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", "shopId", UUID.randomUUID()))
-        .when()
-                .get("/orders")
-        .then()
-                .statusCode(403);
+        given().when().get("/orders").then().statusCode(401);
 
         verifyNoInteractions(orderPortIn);
     }

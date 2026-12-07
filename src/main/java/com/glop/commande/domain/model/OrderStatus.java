@@ -1,7 +1,7 @@
 package com.glop.commande.domain.model;
 
-/** Valeurs de la table order_status. */
 public enum OrderStatus {
+    CART,
     PAID,
     IN_PROGRESS,
     READY,

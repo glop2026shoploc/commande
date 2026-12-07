@@ -4,6 +4,8 @@ server:
     context-path: /api/commande
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: commande
     
@@ -24,6 +26,7 @@ spring:
 
 app:
   secret-key: ${APP_SECRET_KEY:}
+  catalogue-url: ${CATALOGUE_URL:http://localhost:8085/api/catalogue}
 
 eureka:
   client:

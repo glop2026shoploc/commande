@@ -45,12 +45,10 @@ public class OrderEntity {
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
-    /** null tant que la commande est un panier : généré au paiement. */
-    @Column(name = "qr_token", unique = true)
+    @Column(name = "qr_token", nullable = false, unique = true)
     private String qrToken;
 
-    /** null tant que la commande est un panier : généré au paiement. */
-    @Column(name = "pickup_code", length = 20)
+    @Column(name = "pickup_code", nullable = false, length = 20)
     private String pickupCode;
 
     @Column(name = "collected_at")

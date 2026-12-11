@@ -62,6 +62,20 @@ class OrderRepositoryTest {
         assertThat(result.getLast().getLines()).isEmpty();
     }
 
+    @Test
+    void testFindByOrderIdAndClientIdShouldReturnOrderOnlyForItsClient() {
+        UUID clientId = UUID.randomUUID();
+        OrderEntity order = saveOrder(clientId, "READY", "qr-order");
+        saveLine(order, "Croissant", 2);
+        entityManager.clear();
+
+        OrderEntity result = orderRepository.findByOrderIdAndClientId(order.getOrderId(), clientId);
+
+        assertThat(result.getStatus().getName()).isEqualTo("READY");
+        assertThat(result.getLines()).extracting(OrderLineEntity::getProductName).containsExactly("Croissant");
+        assertThat(orderRepository.findByOrderIdAndClientId(order.getOrderId(), UUID.randomUUID())).isNull();
+    }
+
     private OrderEntity saveOrder(UUID clientId, String status, String qrToken) {
         OrderEntity order = new OrderEntity();
         order.setClientId(clientId);

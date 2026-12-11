@@ -6,6 +6,8 @@ import com.glop.commande.domain.port.in.CartPortIn;
 import com.glop.commande.in.restapi.mapper.CartInMapper;
 import com.glop.commande.in.restapi.payload.cart.AddCartItemRequest;
 import com.glop.commande.in.restapi.payload.cart.CartPayload;
+import com.glop.commande.in.restapi.payload.cart.CheckoutPayload;
+import com.glop.commande.in.restapi.payload.cart.CheckoutRequest;
 import com.glop.commande.in.restapi.payload.cart.UpdateCartItemRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.security.RolesAllowed;
@@ -64,6 +66,19 @@ public class CartController {
     @Operation(summary = "Vide le panier")
     public void clearCart(@AuthenticationPrincipal AuthenticatedUser user) {
         cartPortIn.clearCart(clientId(user));
+    }
+
+    @PostMapping("/checkout")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Paie tout le panier avec le portefeuille ou les points de fidélité",
+            description = "Refusé si un article est indisponible, si un article n'a pas de prix en points (paiement en points) "
+                    + "ou si le solde ne suffit pas (409 NOT_ENOUGH_WALLET / NOT_ENOUGH_POINTS).")
+    public CheckoutPayload checkout(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody CheckoutRequest request) {
+        if (request.paymentMode() == null) {
+            throw CartException.invalidRequest("Le moyen de paiement est obligatoire.");
+        }
+        UUID orderId = cartPortIn.checkout(clientId(user), request.paymentMode());
+        return new CheckoutPayload(orderId);
     }
 
     private static UUID clientId(AuthenticatedUser user) {

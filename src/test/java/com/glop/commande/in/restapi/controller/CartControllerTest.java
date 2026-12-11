@@ -2,9 +2,15 @@ package com.glop.commande.in.restapi.controller;
 
 import com.glop.commande.TestcontainersConfiguration;
 import com.glop.commande.domain.model.CatalogueProductModel;
+import com.glop.commande.domain.model.PaymentMode;
 import com.glop.commande.domain.port.out.CatalogueProductPort;
+import com.glop.commande.domain.port.out.LoyaltyPortOut;
+import com.glop.commande.out.postgresdb.entity.OrderEntity;
+import com.glop.commande.out.postgresdb.entity.OrderLineEntity;
+import com.glop.commande.out.postgresdb.entity.WalletEntity;
 import com.glop.commande.out.postgresdb.repository.OrderLineRepository;
 import com.glop.commande.out.postgresdb.repository.OrderRepository;
+import com.glop.commande.out.postgresdb.repository.WalletRepository;
 import io.jsonwebtoken.Jwts;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -29,7 +35,10 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ActiveProfiles("test")
@@ -52,9 +61,13 @@ class CartControllerTest {
     private OrderRepository orderRepository;
     @Autowired
     private OrderLineRepository orderLineRepository;
+    @Autowired
+    private WalletRepository walletRepository;
 
     @MockitoBean
     private CatalogueProductPort catalogueProductPort;
+    @MockitoBean
+    private LoyaltyPortOut loyaltyPortOut;
 
     private final UUID clientId = UUID.randomUUID();
 
@@ -72,6 +85,7 @@ class CartControllerTest {
     @AfterEach
     void cleanUp() {
         orderRepository.deleteAll();
+        walletRepository.deleteAll();
     }
 
     @Test
@@ -186,5 +200,90 @@ class CartControllerTest {
             builder.claim("clientId", client.toString());
         }
         return builder.signWith(jwtKey).compact();
+    }
+
+    @Test
+    void testCheckoutWithWalletCreatesPaidOrderDebitsWalletAndEarnsPoints() {
+        giveWallet("10.00");
+        addItem(SHOP, CROISSANT, 2).then().statusCode(200);
+
+        String orderId = checkout("WALLET").then()
+                .statusCode(201)
+                .body("orderId", notNullValue())
+                .extract().path("orderId");
+
+        OrderEntity order = orderRepository.findByClientIdOrderByCreatedAtDesc(clientId).getFirst();
+        assertThat(order.getOrderId()).hasToString(orderId);
+        assertThat(order.getStatus().getName()).isEqualTo("PAID");
+        assertThat(order.getTotalPrice()).isEqualByComparingTo("2.40");
+        assertThat(order.getPickupCode()).matches("\\d{6}");
+        assertThat(order.getQrToken()).isNotBlank();
+        assertThat(order.getLines()).extracting(OrderLineEntity::getPaymentMode).containsOnly(PaymentMode.WALLET);
+        assertThat(walletRepository.findByClientId(clientId).getBalance()).isEqualByComparingTo("7.60");
+        verify(loyaltyPortOut).earnPoints(clientId, SHOP, UUID.fromString(orderId), 2);
+        // La commande payée n'est plus le panier
+        asClient().when().get("/cart").then().statusCode(200).body("items", empty());
+    }
+
+    @Test
+    void testCheckoutWithPointsSpendsPointsAndEarnsNone() {
+        when(loyaltyPortOut.getPointsBalance(clientId)).thenReturn(100);
+        addItem(SHOP, CROISSANT, 2).then().statusCode(200);
+
+        String orderId = checkout("POINTS").then().statusCode(201).extract().path("orderId");
+
+        OrderEntity order = orderRepository.findByClientIdOrderByCreatedAtDesc(clientId).getFirst();
+        assertThat(order.getTotalPrice()).isEqualByComparingTo("0");
+        assertThat(order.getLines()).extracting(OrderLineEntity::getPaymentMode).containsOnly(PaymentMode.POINTS);
+        verify(loyaltyPortOut).spendPoints(clientId, SHOP, UUID.fromString(orderId), 24);
+        verify(loyaltyPortOut, never()).earnPoints(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    void testCheckoutWithPointsIsRefusedWhenBalanceIsTooLow() {
+        when(loyaltyPortOut.getPointsBalance(clientId)).thenReturn(10);
+        addItem(SHOP, CROISSANT, 2).then().statusCode(200);
+
+        checkout("POINTS").then()
+                .statusCode(409)
+                .body("code", equalTo("NOT_ENOUGH_POINTS"));
+
+        // Le panier est intact
+        asClient().when().get("/cart").then().statusCode(200).body("items", hasSize(1));
+        verify(loyaltyPortOut, never()).spendPoints(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    void testCheckoutWithWalletIsRefusedWhenBalanceIsTooLow() {
+        giveWallet("1.00");
+        addItem(SHOP, CROISSANT, 2).then().statusCode(200);
+
+        checkout("WALLET").then()
+                .statusCode(409)
+                .body("code", equalTo("NOT_ENOUGH_WALLET"));
+
+        assertThat(walletRepository.findByClientId(clientId).getBalance()).isEqualByComparingTo("1.00");
+    }
+
+    @Test
+    void testCheckoutRequiresAPaymentMode() {
+        addItem(SHOP, CROISSANT, 1).then().statusCode(200);
+
+        asClient().contentType(ContentType.JSON).body(Map.of()).when().post("/cart/checkout").then()
+                .statusCode(400)
+                .body("code", equalTo("INVALID_REQUEST"));
+    }
+
+    private io.restassured.response.Response checkout(String paymentMode) {
+        return asClient().contentType(ContentType.JSON)
+                .body(Map.of("paymentMode", paymentMode))
+                .when().post("/cart/checkout");
+    }
+
+    private void giveWallet(String balance) {
+        WalletEntity wallet = new WalletEntity();
+        wallet.setClientId(clientId);
+        wallet.setBalance(new BigDecimal(balance));
+        walletRepository.save(wallet);
     }
 }

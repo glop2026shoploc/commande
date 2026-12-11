@@ -1,5 +1,6 @@
 package com.glop.commande.out.postgresdb.adapter;
 
+import com.glop.commande.domain.exception.CartException;
 import com.glop.commande.domain.model.CartLineModel;
 import com.glop.commande.domain.model.CartModel;
 import com.glop.commande.domain.model.OrderStatus;
@@ -13,6 +14,7 @@ import com.glop.commande.out.postgresdb.repository.OrderStatusRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,7 +52,7 @@ public class CartAdapterOut implements CartPortOut {
                 entity = new OrderLineEntity();
                 entity.setOrder(order);
                 entity.setProductId(line.getProductId());
-                entity.setPaymentMode(PaymentMode.CB);
+                entity.setPaymentMode(PaymentMode.WALLET);
                 order.getLines().add(entity);
             }
             entity.setProductName(line.getProductName());
@@ -68,6 +70,17 @@ public class CartAdapterOut implements CartPortOut {
             orderRepository.delete(order);
             orderRepository.flush();
         });
+    }
+
+    @Override
+    public UUID markAsPaid(UUID clientId, PaymentMode paymentMode, BigDecimal totalPrice, String qrToken, String pickupCode) {
+        OrderEntity order = findEntity(clientId).orElseThrow(CartException::emptyCart);
+        order.setStatus(orderStatusRepository.findByName(OrderStatus.PAID.name()));
+        order.setTotalPrice(totalPrice);
+        order.setQrToken(qrToken);
+        order.setPickupCode(pickupCode);
+        order.getLines().forEach(line -> line.setPaymentMode(paymentMode));
+        return orderRepository.saveAndFlush(order).getOrderId();
     }
 
     private Optional<OrderEntity> findEntity(UUID clientId) {

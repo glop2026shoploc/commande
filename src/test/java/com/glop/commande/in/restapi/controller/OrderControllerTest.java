@@ -15,8 +15,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.SecretKey;
 import java.math.BigDecimal;
@@ -98,6 +100,60 @@ class OrderControllerTest {
     @Test
     void testListMyOrdersWithoutTokenShouldBeRejected() {
         given().when().get("/orders").then().statusCode(401);
+
+        verifyNoInteractions(orderPortIn);
+    }
+
+    @Test
+    void testGetMyOrderShouldReturnOrderOfConnectedClient() {
+        UUID clientId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        OrderModel order = OrderModel.builder()
+                .orderId(orderId)
+                .clientId(clientId)
+                .shopId(UUID.randomUUID())
+                .status(OrderStatus.IN_PROGRESS)
+                .totalPrice(new BigDecimal("3.20"))
+                .lines(List.of(OrderLineModel.builder()
+                        .orderLineId(UUID.randomUUID())
+                        .productId(UUID.randomUUID())
+                        .productName("Baguette")
+                        .quantity(2)
+                        .paymentMode(PaymentMode.CB)
+                        .unitPrice(new BigDecimal("1.60"))
+                        .build()))
+                .build();
+        when(orderPortIn.getClientOrder(clientId, orderId)).thenReturn(order);
+
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", "clientId", clientId))
+                .when().get("/orders/" + orderId)
+                .then()
+                .statusCode(200)
+                .body("orderId", equalTo(orderId.toString()))
+                .body("status", equalTo("IN_PROGRESS"))
+                .body("totalPrice", equalTo(3.20f))
+                .body("lines[0].productName", equalTo("Baguette"));
+    }
+
+    @Test
+    void testGetMyOrderShouldReturn404WhenOrderIsNotFound() {
+        UUID clientId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        when(orderPortIn.getClientOrder(clientId, orderId))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable."));
+
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", "clientId", clientId))
+                .when().get("/orders/" + orderId)
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void testGetMyOrderAsMerchantShouldBeForbidden() {
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", "shopId", UUID.randomUUID()))
+                .when().get("/orders/" + UUID.randomUUID())
+                .then()
+                .statusCode(403);
 
         verifyNoInteractions(orderPortIn);
     }

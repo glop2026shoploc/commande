@@ -79,7 +79,7 @@ class OrderRepositoryTest {
         line.setProductId(UUID.randomUUID());
         line.setProductName(productName);
         line.setQuantity(quantity);
-        line.setPaymentMode(PaymentMode.CB);
+        line.setPaymentMode(PaymentMode.WALLET);
         line.setUnitPrice(new BigDecimal("1.50"));
         orderLineRepository.saveAndFlush(line);
     }
@@ -108,7 +108,7 @@ class OrderRepositoryTest {
         line.setProductId(UUID.randomUUID());
         line.setProductName("Baguette");
         line.setQuantity(3);
-        line.setPaymentMode(PaymentMode.CB);
+        line.setPaymentMode(PaymentMode.WALLET);
         line.setUnitPrice(new BigDecimal("1.50"));
         orderLineRepository.saveAndFlush(line);
 

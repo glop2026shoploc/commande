@@ -16,7 +16,7 @@ public class OrderLinePayload {
     private String productName;
     @Schema(example = "2")
     private Integer quantity;
-    @Schema(example = "CB")
+    @Schema(example = "WALLET")
     private PaymentMode paymentMode;
     @Schema(example = "1.60")
     private BigDecimal unitPrice;

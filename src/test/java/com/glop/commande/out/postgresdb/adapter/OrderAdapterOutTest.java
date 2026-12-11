@@ -56,7 +56,7 @@ class OrderAdapterOutTest {
         line.setProductId(productId);
         line.setProductName("Croissant pur beurre");
         line.setQuantity(6);
-        line.setPaymentMode(PaymentMode.CB);
+        line.setPaymentMode(PaymentMode.WALLET);
         line.setUnitPrice(new BigDecimal("1.60"));
         order.setLines(List.of(line));
         when(orderRepository.findByClientIdOrderByCreatedAtDesc(clientId)).thenReturn(List.of(order));
@@ -66,7 +66,7 @@ class OrderAdapterOutTest {
 
         assertThat(result).containsExactly(new OrderModel(orderId, clientId, shopId, OrderStatus.READY,
                 createdAt, readyAt, pickupDeadline, null, new BigDecimal("9.60"), "562917",
-                List.of(new OrderLineModel(orderLineId, productId, "Croissant pur beurre", 6, PaymentMode.CB,
+                List.of(new OrderLineModel(orderLineId, productId, "Croissant pur beurre", 6, PaymentMode.WALLET,
                         new BigDecimal("1.60"), null))));
     }
 }

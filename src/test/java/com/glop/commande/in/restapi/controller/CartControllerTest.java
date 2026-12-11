@@ -175,6 +175,74 @@ class CartControllerTest {
     }
 
     @Test
+    void testClientTokenWithoutClientIdIsForbidden() {
+        given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", null))
+                .when().get("/cart").then().statusCode(403);
+    }
+
+    @Test
+    void testAddItemRequiresShopAndProduct() {
+        asClient().contentType(ContentType.JSON).body(Map.of("productId", CROISSANT, "quantity", 1))
+                .when().post("/cart/items").then()
+                .statusCode(400)
+                .body("code", equalTo("INVALID_REQUEST"))
+                .body("message", equalTo("Le commerçant et le produit sont obligatoires."));
+
+        asClient().contentType(ContentType.JSON).body(Map.of("shopId", SHOP, "quantity", 1))
+                .when().post("/cart/items").then()
+                .statusCode(400);
+        assertThat(orderRepository.count()).isZero();
+    }
+
+    @Test
+    void testAddItemWithoutQuantityAddsOne() {
+        asClient().contentType(ContentType.JSON).body(Map.of("shopId", SHOP, "productId", CROISSANT))
+                .when().post("/cart/items").then()
+                .statusCode(200)
+                .body("items[0].quantity", equalTo(1))
+                .body("total", equalTo(1.20f));
+    }
+
+    @Test
+    void testUpdateItemRequiresAQuantity() {
+        addItem(SHOP, CROISSANT, 1).then().statusCode(200);
+
+        asClient().contentType(ContentType.JSON).body(Map.of())
+                .when().put("/cart/items/" + CROISSANT).then()
+                .statusCode(400)
+                .body("code", equalTo("INVALID_REQUEST"))
+                .body("message", equalTo("La quantité est obligatoire."));
+    }
+
+    @Test
+    void testRemovingOneItemKeepsTheOthersInDatabase() {
+        UUID chocolatine = UUID.randomUUID();
+        when(catalogueProductPort.getShopProducts(eq(SHOP))).thenReturn(List.of(
+                new CatalogueProductModel(CROISSANT, "Croissant", new BigDecimal("1.20"), 12, 10),
+                new CatalogueProductModel(chocolatine, "Chocolatine", new BigDecimal("1.40"), 14, 10)));
+        addItem(SHOP, CROISSANT, 2).then().statusCode(200);
+        addItem(SHOP, chocolatine, 1).then().statusCode(200);
+
+        asClient().when().delete("/cart/items/" + chocolatine).then()
+                .statusCode(200)
+                .body("items.productId", contains(CROISSANT.toString()))
+                .body("total", equalTo(2.40f));
+
+        assertThat(orderLineRepository.findAll()).extracting(OrderLineEntity::getProductId).containsExactly(CROISSANT);
+    }
+
+    @Test
+    void testUnreadableBodyIsRejected() {
+        addItem(SHOP, CROISSANT, 1).then().statusCode(200);
+
+        // "CB" n'est plus un moyen de paiement : le corps ne peut pas être lu
+        checkout("CB").then()
+                .statusCode(400)
+                .body("code", equalTo("INVALID_REQUEST"))
+                .body("message", equalTo("Requête invalide."));
+    }
+
+    @Test
     void testClearCart() {
         addItem(SHOP, CROISSANT, 1).then().statusCode(200);
 

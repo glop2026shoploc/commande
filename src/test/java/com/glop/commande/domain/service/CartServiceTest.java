@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.matches;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,6 +71,35 @@ class CartServiceTest {
         verify(walletPortOut).save(new WalletModel(CLIENT, new BigDecimal("6.40")));
         verify(loyaltyPortOut).earnPoints(CLIENT, SHOP, ORDER, 3);
         verify(loyaltyPortOut, never()).spendPoints(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    void testCheckoutWithWalletUnderOneEuroEarnsNoPoints() {
+        // 1 croissant à 0,80 € -> 0 point : fidelity n'est pas appelé
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithCroissants(1)));
+        when(catalogueProductPort.getShopProducts(SHOP)).thenReturn(List.of(
+                new CatalogueProductModel(CROISSANT, "Croissant", new BigDecimal("0.80"), null, 10)));
+        when(walletPortOut.findByClientId(CLIENT)).thenReturn(new WalletModel(CLIENT, new BigDecimal("10.00")));
+        when(cartPortOut.markAsPaid(eq(CLIENT), eq(PaymentMode.WALLET), eq(new BigDecimal("0.80")), anyString(), anyString()))
+                .thenReturn(ORDER);
+
+        UUID orderId = cartService.checkout(CLIENT, PaymentMode.WALLET);
+
+        assertThat(orderId).isEqualTo(ORDER);
+        verifyNoInteractions(loyaltyPortOut);
+    }
+
+    @Test
+    void testCheckoutWithWalletWhenClientHasNoWalletIsRefused() {
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithCroissants(1)));
+        when(catalogueProductPort.getShopProducts(SHOP)).thenReturn(List.of(croissant(10)));
+        when(walletPortOut.findByClientId(CLIENT)).thenReturn(null);
+
+        assertThatThrownBy(() -> cartService.checkout(CLIENT, PaymentMode.WALLET))
+                .isInstanceOf(CartException.class)
+                .hasFieldOrPropertyWithValue("code", "NOT_ENOUGH_WALLET")
+                .hasMessage("Solde insuffisant : vous avez 0,00 € sur les 1,20 € nécessaires.");
+        verify(cartPortOut, never()).markAsPaid(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -268,6 +298,66 @@ class CartServiceTest {
 
         assertThatThrownBy(() -> cartService.updateQuantity(CLIENT, CROISSANT, 11))
                 .extracting("code").isEqualTo("PRODUCT_UNAVAILABLE");
+    }
+
+    @Test
+    void testUpdateQuantityRejectsNegativeQuantity() {
+        assertThatThrownBy(() -> cartService.updateQuantity(CLIENT, CROISSANT, -1))
+                .isInstanceOf(CartException.class)
+                .hasFieldOrPropertyWithValue("code", "INVALID_REQUEST")
+                .hasMessage("La quantité doit être un nombre positif.");
+        verifyNoInteractions(cartPortOut);
+    }
+
+    @Test
+    void testUpdateQuantityToZeroRemovesTheItem() {
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithCroissants(2)));
+
+        CartModel cart = cartService.updateQuantity(CLIENT, CROISSANT, 0);
+
+        assertThat(cart.isEmpty()).isTrue();
+        verify(cartPortOut).deleteByClientId(CLIENT);
+    }
+
+    @Test
+    void testUpdateQuantityRejectsIncreaseWhenProductLeftTheCatalogue() {
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithCroissants(1)));
+        when(catalogueProductPort.getShopProducts(SHOP)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> cartService.updateQuantity(CLIENT, CROISSANT, 2))
+                .isInstanceOf(CartException.class)
+                .hasFieldOrPropertyWithValue("code", "PRODUCT_UNAVAILABLE");
+        verify(cartPortOut, never()).save(any());
+    }
+
+    @Test
+    void testUpdateQuantityAllowsDecreasingWhenProductLeftTheCatalogue() {
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithCroissants(3)));
+        when(catalogueProductPort.getShopProducts(SHOP)).thenReturn(List.of());
+        when(cartPortOut.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CartModel cart = cartService.updateQuantity(CLIENT, CROISSANT, 1);
+
+        assertThat(cart.getLines().getFirst().getQuantity()).isEqualTo(1);
+        assertThat(cart.getLines().getFirst().isAvailable()).isFalse();
+        assertThat(cart.getLines().getFirst().getAvailableQuantity()).isZero();
+    }
+
+    @Test
+    void testRemovingOneItemKeepsTheOthers() {
+        UUID baguette = UUID.randomUUID();
+        CartModel cartWithTwoProducts = cartWithCroissants(2);
+        cartWithTwoProducts.getLines().add(CartLineModel.builder()
+                .productId(baguette).productName("Baguette").quantity(1).unitPrice(new BigDecimal("1.10")).build());
+        when(cartPortOut.findByClientId(CLIENT)).thenReturn(Optional.of(cartWithTwoProducts));
+        when(catalogueProductPort.getShopProducts(SHOP)).thenReturn(List.of(croissant(10)));
+        when(cartPortOut.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CartModel cart = cartService.removeItem(CLIENT, baguette);
+
+        assertThat(cart.getLines()).extracting(CartLineModel::getProductId).containsExactly(CROISSANT);
+        assertThat(cart.total()).isEqualByComparingTo("2.40");
+        verify(cartPortOut, never()).deleteByClientId(any());
     }
 
     @Test

@@ -29,7 +29,7 @@ class WalletServiceTest {
     private WalletService walletService;
 
     @Test
-    void getWalletShouldReturnTheClientWallet() {
+    void testGetWalletShouldReturnTheClientWallet() {
         WalletModel wallet = new WalletModel(CLIENT_ID, new BigDecimal("42.50"));
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(wallet);
 
@@ -37,7 +37,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void getWalletShouldReturnZeroWhenClientHasNoWallet() {
+    void testGetWalletShouldReturnZeroWhenClientHasNoWallet() {
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(null);
 
         WalletModel result = walletService.getWallet(CLIENT_ID);
@@ -47,7 +47,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void rechargeWalletShouldAddTheAmountToTheBalance() {
+    void testRechargeWalletShouldAddTheAmountToTheBalance() {
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(new WalletModel(CLIENT_ID, new BigDecimal("42.50")));
 
         walletService.rechargeWallet(CLIENT_ID, new BigDecimal("20"));
@@ -56,7 +56,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void rechargeWalletShouldCreateTheWalletOnFirstRecharge() {
+    void testRechargeWalletShouldCreateTheWalletOnFirstRecharge() {
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(null);
 
         walletService.rechargeWallet(CLIENT_ID, new BigDecimal("30"));
@@ -65,7 +65,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void rechargeWalletShouldAcceptABalanceOfExactly200() {
+    void testRechargeWalletShouldAcceptABalanceOfExactly200() {
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(new WalletModel(CLIENT_ID, new BigDecimal("150")));
 
         walletService.rechargeWallet(CLIENT_ID, new BigDecimal("50"));
@@ -74,7 +74,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void rechargeWalletShouldRefuseABalanceOver200() {
+    void testRechargeWalletShouldRefuseABalanceOver200() {
         when(walletPortOut.findByClientId(CLIENT_ID)).thenReturn(new WalletModel(CLIENT_ID, new BigDecimal("150")));
 
         assertThatThrownBy(() -> walletService.rechargeWallet(CLIENT_ID, new BigDecimal("50.01")))
@@ -83,7 +83,7 @@ class WalletServiceTest {
     }
 
     @Test
-    void rechargeWalletShouldRefuseAZeroOrNegativeAmount() {
+    void testRechargeWalletShouldRefuseAZeroOrNegativeAmount() {
         assertThatThrownBy(() -> walletService.rechargeWallet(CLIENT_ID, BigDecimal.ZERO))
                 .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> walletService.rechargeWallet(CLIENT_ID, new BigDecimal("-10")))

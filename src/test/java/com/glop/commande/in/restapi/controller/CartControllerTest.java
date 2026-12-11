@@ -89,7 +89,7 @@ class CartControllerTest {
     }
 
     @Test
-    void cartRequiresAClientToken() {
+    void testCartRequiresAClientToken() {
         given().when().get("/cart").then().statusCode(401);
 
         given().header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", null))
@@ -97,7 +97,7 @@ class CartControllerTest {
     }
 
     @Test
-    void emptyCartWhenNothingAdded() {
+    void testEmptyCartWhenNothingAdded() {
         asClient().when().get("/cart").then()
                 .statusCode(200)
                 .body("items", empty())
@@ -106,7 +106,7 @@ class CartControllerTest {
     }
 
     @Test
-    void addedItemsArePersistedAndFoundAgain() {
+    void testAddedItemsArePersistedAndFoundAgain() {
         addItem(SHOP, CROISSANT, 2).then()
                 .statusCode(200)
                 .body("shopId", equalTo(SHOP.toString()))
@@ -126,7 +126,7 @@ class CartControllerTest {
     }
 
     @Test
-    void cannotAddUnavailableItem() {
+    void testCannotAddUnavailableItem() {
         addItem(SHOP, BAGUETTE, 1).then()
                 .statusCode(409)
                 .body("code", equalTo("PRODUCT_UNAVAILABLE"));
@@ -134,7 +134,7 @@ class CartControllerTest {
     }
 
     @Test
-    void cannotMixShops() {
+    void testCannotMixShops() {
         addItem(SHOP, CROISSANT, 1).then().statusCode(200);
 
         addItem(OTHER_SHOP, CAFE, 1).then()
@@ -143,7 +143,7 @@ class CartControllerTest {
     }
 
     @Test
-    void notifiesWhenItemBecameUnavailable() {
+    void testNotifiesWhenItemBecameUnavailable() {
         addItem(SHOP, CROISSANT, 3).then().statusCode(200);
         when(catalogueProductPort.getShopProducts(eq(SHOP))).thenReturn(List.of(
                 new CatalogueProductModel(CROISSANT, "Croissant", new BigDecimal("1.20"), 12, 0)));
@@ -156,7 +156,7 @@ class CartControllerTest {
     }
 
     @Test
-    void updateAndRemoveItems() {
+    void testUpdateAndRemoveItems() {
         addItem(SHOP, CROISSANT, 1).then().statusCode(200);
 
         asClient().contentType(ContentType.JSON).body(Map.of("quantity", 4))
@@ -175,7 +175,7 @@ class CartControllerTest {
     }
 
     @Test
-    void clearCart() {
+    void testClearCart() {
         addItem(SHOP, CROISSANT, 1).then().statusCode(200);
 
         asClient().when().delete("/cart").then().statusCode(204);

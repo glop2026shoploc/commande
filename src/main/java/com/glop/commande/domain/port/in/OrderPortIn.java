@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface OrderPortIn {
     List<OrderModel> listClientOrders(UUID clientId);
+
+    OrderModel getClientOrder(UUID clientId, UUID orderId);
 }

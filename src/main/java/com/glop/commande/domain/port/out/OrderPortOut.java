@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface OrderPortOut {
     List<OrderModel> findByClientId(UUID clientId);
+
+    OrderModel findByIdAndClientId(UUID orderId, UUID clientId);
 }

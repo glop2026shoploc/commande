@@ -15,4 +15,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
 
     @EntityGraph(attributePaths = {"status", "lines"})
     List<OrderEntity> findByClientIdOrderByCreatedAtDesc(UUID clientId);
+
+    @EntityGraph(attributePaths = {"status", "lines"})
+    OrderEntity findByOrderIdAndClientId(UUID orderId, UUID clientId);
 }

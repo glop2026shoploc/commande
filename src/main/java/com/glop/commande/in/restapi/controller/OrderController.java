@@ -9,10 +9,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/orders")
@@ -26,5 +28,12 @@ public class OrderController {
     @PreAuthorize("hasRole('CLIENT')")
     public List<OrderPayload> listMyOrders(@AuthenticationPrincipal AuthenticatedUser user) {
         return orderInMapper.toOrderPayloads(orderPortIn.listClientOrders(user.clientId()));
+    }
+
+    @GetMapping("/{orderId}")
+    @Operation(summary = "Renvoie une commande du client connecté avec ses produits")
+    @PreAuthorize("hasRole('CLIENT')")
+    public OrderPayload getMyOrder(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID orderId) {
+        return orderInMapper.toOrderPayload(orderPortIn.getClientOrder(user.clientId(), orderId));
     }
 }

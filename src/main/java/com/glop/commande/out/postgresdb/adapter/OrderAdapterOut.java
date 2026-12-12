@@ -20,4 +20,9 @@ public class OrderAdapterOut implements OrderPortOut {
     public List<OrderModel> findByClientId(UUID clientId) {
         return orderOutMapper.toOrderModels(orderRepository.findByClientIdOrderByCreatedAtDesc(clientId));
     }
+
+    @Override
+    public OrderModel findByIdAndClientId(UUID orderId, UUID clientId) {
+        return orderOutMapper.toOrderModel(orderRepository.findByOrderIdAndClientId(orderId, clientId));
+    }
 }

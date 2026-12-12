@@ -23,7 +23,7 @@ public class OrderPayload {
     private OffsetDateTime pickupDeadline;
     @Schema(description = "null tant que la commande n'est pas récupérée")
     private OffsetDateTime collectedAt;
-    @Schema(description = "Montant payé en CB", example = "9.60")
+    @Schema(description = "Montant payé avec le portefeuille (0 si la commande est payée en points)", example = "9.60")
     private BigDecimal totalPrice;
     @Schema(description = "Code à donner au commerçant lors du retrait", example = "562917")
     private String pickupCode;

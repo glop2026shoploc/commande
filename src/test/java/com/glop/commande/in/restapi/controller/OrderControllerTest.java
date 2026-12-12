@@ -69,7 +69,7 @@ class OrderControllerTest {
                         .productId(UUID.randomUUID())
                         .productName("Croissant pur beurre")
                         .quantity(6)
-                        .paymentMode(PaymentMode.CB)
+                        .paymentMode(PaymentMode.WALLET)
                         .unitPrice(new BigDecimal("1.60"))
                         .build()))
                 .build();
@@ -91,7 +91,7 @@ class OrderControllerTest {
                 .body("[0].clientId", nullValue())
                 .body("[0].lines[0].productName", equalTo("Croissant pur beurre"))
                 .body("[0].lines[0].quantity", equalTo(6))
-                .body("[0].lines[0].paymentMode", equalTo("CB"))
+                .body("[0].lines[0].paymentMode", equalTo("WALLET"))
                 .body("[0].lines[0].unitPoints", nullValue());
     }
 

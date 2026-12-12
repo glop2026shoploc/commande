@@ -27,6 +27,7 @@ spring:
 app:
   secret-key: ${APP_SECRET_KEY:}
   catalogue-url: ${CATALOGUE_URL:http://localhost:8085/api/catalogue}
+  fidelity-url: ${FIDELITY_URL:http://localhost:8082/api/fidelity}
 
 eureka:
   client:

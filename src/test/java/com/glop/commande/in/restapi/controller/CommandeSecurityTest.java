@@ -40,7 +40,7 @@ class CommandeSecurityTest {
     }
 
     @Test
-    void requestWithoutTokenIsRejected() {
+    void testRequestWithoutTokenIsRejected() {
         given()
         .when()
                 .get("/commandes/test-catalogue")
@@ -49,7 +49,7 @@ class CommandeSecurityTest {
     }
 
     @Test
-    void requestWithValidTokenIsAccepted() {
+    void testRequestWithValidTokenIsAccepted() {
         String token = Jwts.builder()
                 .subject("client@test.fr")
                 .claim("role", "CLIENT")

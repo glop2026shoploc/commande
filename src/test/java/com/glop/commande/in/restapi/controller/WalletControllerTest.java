@@ -43,7 +43,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void getWalletNeedsAToken() {
+    void testGetWalletNeedsAToken() {
         given()
         .when()
                 .get("/wallet")
@@ -52,7 +52,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void merchantCannotGetAWallet() {
+    void testMerchantCannotGetAWallet() {
         given()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", UUID.randomUUID()))
         .when()
@@ -62,7 +62,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void clientWithoutWalletHasZeroBalance() {
+    void testClientWithoutWalletHasZeroBalance() {
         given()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", UUID.randomUUID()))
         .when()
@@ -73,7 +73,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void clientGetsTheBalanceOfHisWallet() {
+    void testClientGetsTheBalanceOfHisWallet() {
         UUID clientId = UUID.randomUUID();
         WalletEntity wallet = new WalletEntity();
         wallet.setClientId(clientId);
@@ -90,7 +90,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void clientCanRechargeHisWallet() {
+    void testClientCanRechargeHisWallet() {
         UUID clientId = UUID.randomUUID();
         String token = token("CLIENT", clientId);
 
@@ -114,7 +114,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void rechargeOver200IsRefused() {
+    void testRechargeOver200IsRefused() {
         given()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("CLIENT", UUID.randomUUID()))
                 .contentType(ContentType.JSON)
@@ -126,7 +126,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void merchantCannotRechargeAWallet() {
+    void testMerchantCannotRechargeAWallet() {
         given()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("MERCHANT", UUID.randomUUID()))
                 .contentType(ContentType.JSON)

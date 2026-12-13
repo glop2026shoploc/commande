@@ -12,9 +12,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 import java.util.UUID;
+
+import static org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder.*;
 
 @RestController
 @RequestMapping("/orders")
@@ -40,7 +43,16 @@ public class OrderController {
     @GetMapping("/{orderId}/qrcode")
     @Operation(summary = "Renvoie un qrcode permettant d'avoir des infos sur la commande.")
     @PreAuthorize("hasRole('CLIENT')")
-    public byte[] getMyOrderQrCode(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID orderId) {
-        return orderPortIn.getQrCode(user.clientId(), orderId);
+    public byte[] getMyOrderQrCode(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID orderId) throws NoSuchMethodException {
+        String path = OrderController.class.getAnnotation(RequestMapping.class).value()[0]
+                + OrderController.class.getMethod("getMyOrder", AuthenticatedUser.class, UUID.class)
+                .getAnnotation(GetMapping.class).value()[0];
+
+        String orderUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path(path)
+                .buildAndExpand(orderId)
+                .toUriString();
+
+        return orderPortIn.getQrCode(user.clientId(), orderId, orderUrl);
     }
 }

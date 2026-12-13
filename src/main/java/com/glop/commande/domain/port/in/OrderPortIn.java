@@ -12,5 +12,5 @@ public interface OrderPortIn {
 
     OrderModel getClientOrder(UUID clientId, UUID orderId) throws OrderNotFoundExcpetion;
 
-    byte[] getQrCode(UUID clientId, UUID orderId) throws QrCodeGenerationException, OrderNotFoundExcpetion;
+    byte[] getQrCode(UUID clientId, UUID orderId, String orderUrl) throws QrCodeGenerationException, OrderNotFoundExcpetion;
 }

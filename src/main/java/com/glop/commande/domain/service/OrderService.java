@@ -36,13 +36,13 @@ public class OrderService implements OrderPortIn {
     }
 
     @Override
-    public byte[] getQrCode(UUID clientId, UUID orderId) throws QrCodeGenerationException, OrderNotFoundExcpetion {
+    public byte[] getQrCode(UUID clientId, UUID orderId, String orderUrl) throws QrCodeGenerationException, OrderNotFoundExcpetion {
         OrderModel order = orderPortOut.findByIdAndClientId(orderId, clientId);
         if (order == null || order.getStatus() == OrderStatus.CART) {
             throw new OrderNotFoundExcpetion();
         }
         try{
-            return barCodePortOut.generateBarCode("https://www.google.com/");
+            return barCodePortOut.generateBarCode(orderUrl);
         }catch (Exception e ){
             throw new QrCodeGenerationException();
         }

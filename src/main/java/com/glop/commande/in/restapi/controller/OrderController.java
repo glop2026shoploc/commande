@@ -36,4 +36,11 @@ public class OrderController {
     public OrderPayload getMyOrder(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID orderId) {
         return orderInMapper.toOrderPayload(orderPortIn.getClientOrder(user.clientId(), orderId));
     }
+
+    @GetMapping("/{orderId}/qrcode")
+    @Operation(summary = "Renvoie un qrcode permettant d'avoir des infos sur la commande.")
+    @PreAuthorize("hasRole('CLIENT')")
+    public byte[] getMyOrderQrCode(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID orderId) {
+        return orderPortIn.getQrCode(user.clientId(), orderId);
+    }
 }

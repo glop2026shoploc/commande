@@ -15,6 +15,11 @@ spring:
     password: commande
     driver-class-name: org.postgresql.Driver
 
+  flyway:
+    # db/data : contenu du site, chargé partout. db/testdata (portefeuille et commandes de test) : profil local seulement
+    locations: classpath:db/migration,classpath:db/data
+    ignore-migration-patterns: "*:missing,*:future"
+
   jpa:
     hibernate:
       ddl-auto: none

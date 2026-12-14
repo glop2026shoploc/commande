@@ -1,5 +1,7 @@
 -- =========================================================
---  Données de test
+--  Données de test — chargées UNIQUEMENT en dev (profil "local", application-local).
+--  Comptes avec mot de passe connu, commandes, soldes… : jamais sur le serveur.
+--  Le contenu du site (commerces, produits, villes…) est dans db/data.
 -- =========================================================
 --  Julie (client@lille.fr) : 50 € dans son portefeuille, et une commande par statut chez Meert.
 --  client_id = 00000000-...-0601 (claim "clientId" du JWT, ≠ user_id 0501)

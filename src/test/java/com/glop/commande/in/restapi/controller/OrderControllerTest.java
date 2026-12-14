@@ -119,7 +119,7 @@ class OrderControllerTest {
                         .productId(UUID.randomUUID())
                         .productName("Baguette")
                         .quantity(2)
-                        .paymentMode(PaymentMode.CB)
+                        .paymentMode(PaymentMode.WALLET)
                         .unitPrice(new BigDecimal("1.60"))
                         .build()))
                 .build();

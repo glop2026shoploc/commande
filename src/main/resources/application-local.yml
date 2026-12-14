@@ -1,0 +1,4 @@
+# Profil de développement : contenu du site + données de test (portefeuille et commandes)
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/data,classpath:db/testdata

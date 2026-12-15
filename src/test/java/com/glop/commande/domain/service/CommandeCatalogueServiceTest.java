@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CommandeCatalogueServiceTest {
     @Test
-    void returnsCatalogueInformationFromPort() {
+    void testReturnsCatalogueInformationFromPort() {
         CataloguePort cataloguePort = () -> "Catalogue response";
         CommandeCatalogueService service = new CommandeCatalogueService(cataloguePort);
 

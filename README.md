@@ -17,6 +17,7 @@ Microservice **gestion des commandes** du projet glop — Spring Boot (Java 21) 
 - [Lancer l'application en local](#lancer-lapplication-en-local)
 - [Arrêter](#arrêter)
 - [Base de données](#base-de-données)
+- [Données](#données)
 - [Configuration](#configuration)
 - [Tests et build](#tests-et-build)
 - [Docker et CI](#docker-et-ci)
@@ -27,11 +28,7 @@ Microservice **gestion des commandes** du projet glop — Spring Boot (Java 21) 
 
 ## Eureka
 
-URL : [http://localhost:8761/](<http://localhost:8761/>)
-
-Eureka regroupe les routes et centralise les points d’accès aux différents microservices de l’application.
-
-Pour l’utiliser, lancer d’abord le projet **Eureka Server** depuis son repository, puis démarrer l’application.
+Le client Eureka est **désactivé** dans ce service (`eureka.client.enabled: false`) : `commande` appelle `catalogue` et `fidelity` par leur URL (`CATALOGUE_URL`, `FIDELITY_URL`). En Docker, les services se trouvent par leur nom sur le réseau `network-mss`.
 
 ## Prérequis
 
@@ -50,6 +47,7 @@ Maven n'a pas besoin d'être installé : utiliser `./mvnw` (ou `mvnw.cmd` sous W
 ```bash
 git clone https://github.com/glop2026shoploc/commande.git
 cd commande
+cp .env.example .env         # puis compléter APP_SECRET_KEY (voir Configuration)
 # Pas besoin de docker compose up -d qui démarre PostgreSQL car nous avons la dépendance spring compose
 ./mvnw spring-boot:run      # démarre l'application
 ```
@@ -82,7 +80,7 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8084**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes (`src/main/resources/db/migration`).
+**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8084**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes et charge les données (voir [Données](#données)).
 
 ### 3. Vérifier
 
@@ -120,26 +118,45 @@ docker compose exec commande-db psql -U commande -d commande
 
 ---
 
+## Données
+
+Flyway lit trois dossiers de `src/main/resources/db/` (scripts répétables `R__…sql` pour les données : rejoués quand leur contenu change, `ON CONFLICT DO NOTHING` contre les doublons) :
+
+| Dossier | Contenu | Chargé |
+|---|---|---|
+| `migration` | structure de la base (`V…sql`, jamais modifiés après merge) | partout |
+| `data` | **contenu du site** : portefeuille de Jean Dupont (30 €, fixé à la création seulement) | partout : dev, Docker, serveur |
+| `testdata` | **données pour tester** : portefeuille de Julie (`client@lille.fr`, remis à 50 € à chaque modification du script) et une commande par statut chez Meert | en dev seulement (profil `local`) |
+
+Règle : « ça doit apparaître sur le site ? » → `data`. « c'est pour tester ? » → `testdata`. Pour modifier une ligne déjà chargée, ajouter un `UPDATE` dans le script (un `INSERT` existant n'est pas rejoué sur une ligne qui existe).
+
+`commande` n'avait pas de profil `local` avant : `application-local.yml` ajoute maintenant `db/testdata`.
+
+---
+
 ## Configuration
 
-Fichier `src/main/resources/application.yml` (ou `.properties`). Les valeurs sont écrites ainsi :
+L'application lit un fichier **`.env`** à la racine du repo (`spring.config.import: optional:file:.env`). Il n'est **jamais commité** : le créer à partir du modèle.
 
-```yaml
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/commande}
-    username: ${SPRING_DATASOURCE_USERNAME:commande}
-    password: ${SPRING_DATASOURCE_PASSWORD:commande}
-server:
-  port: 8084
+```bash
+cp .env.example .env
 ```
 
-`${VARIABLE:valeur}` = « la variable d'environnement si elle existe, sinon la valeur par défaut ».
+| Variable | Rôle | En dev |
+|---|---|---|
+| `APP_SECRET_KEY` | clé de signature des JWT, **la même** dans users, catalogue, commande et fidelity (32 caractères minimum) | obligatoire |
+| `spring.profiles.active=local` | active le profil `local` : ajoute les données de test (`db/testdata`) | à mettre |
+| `CATALOGUE_URL` | API catalogue (produits et prix) | `http://localhost:8085/api/catalogue` par défaut |
+| `FIDELITY_URL` | API fidelity (points) | `http://localhost:8082/api/fidelity` par défaut |
 
-| Où tourne l'app | Valeurs utilisées |
+La base de dev est fixée dans `application.yml` : `localhost:5435`, base, utilisateur et mot de passe `commande`.
+
+`${VARIABLE:valeur}` dans `application.yml` = « la variable si elle existe, sinon la valeur par défaut ».
+
+| Où tourne l'app | Configuration utilisée |
 |---|---|
-| IDE / `./mvnw` | valeurs par défaut → base du `compose.yaml` |
-| Docker (glop-infra, prod) | variables `SPRING_DATASOURCE_*` et `SERVER_PORT=8080` définies dans `glop-infra/commande/docker-compose.yml` |
+| IDE / `./mvnw` | `.env` du repo + valeurs par défaut de `application.yml` (et `application-local.yml` avec le profil `local`) |
+| Docker (glop-infra, serveur) | variables du `glop-infra/commande/docker-compose.yml` et de son `.env` ; pas de profil `local` |
 
 Le code ne change jamais d'un environnement à l'autre : seules les variables changent.
 
@@ -153,8 +170,7 @@ Le code ne change jamais d'un environnement à l'autre : seules les variables ch
 | `./mvnw clean package` | compile + tests + crée le jar dans `target/` |
 | `./mvnw clean package -DskipTests` | crée le jar sans lancer les tests |
 
-Les tests d'intégration (`@SpringBootTest`) ont besoin d'une base PostgreSQL :
-- **avec Testcontainers** : un PostgreSQL temporaire est lancé automatiquement (Docker doit tourner) ;
+Les tests d'intégration (`@SpringBootTest`) lancent un PostgreSQL temporaire avec **Testcontainers** : Docker doit tourner. Ils partent d'une base vide (`db/migration` seulement, profil `test`).
 
 
 ---

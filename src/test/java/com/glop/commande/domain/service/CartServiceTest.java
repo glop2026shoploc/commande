@@ -1,11 +1,7 @@
 package com.glop.commande.domain.service;
 
 import com.glop.commande.domain.exception.CartException;
-import com.glop.commande.domain.model.CartLineModel;
-import com.glop.commande.domain.model.CartModel;
-import com.glop.commande.domain.model.CatalogueProductModel;
-import com.glop.commande.domain.model.PaymentMode;
-import com.glop.commande.domain.model.WalletModel;
+import com.glop.commande.domain.model.*;
 import com.glop.commande.domain.port.out.CartPortOut;
 import com.glop.commande.domain.port.out.CatalogueProductPort;
 import com.glop.commande.domain.port.out.LoyaltyPortOut;
@@ -65,9 +61,9 @@ class CartServiceTest {
         when(cartPortOut.markAsPaid(eq(CLIENT), eq(PaymentMode.WALLET), eq(new BigDecimal("3.60")), anyString(), matches("\\d{6}")))
                 .thenReturn(ORDER);
 
-        UUID orderId = cartService.checkout(CLIENT, PaymentMode.WALLET);
+        CheckoutModel checkout = cartService.checkout(CLIENT, PaymentMode.WALLET);
 
-        assertThat(orderId).isEqualTo(ORDER);
+        assertThat(checkout.getOrderId()).isEqualTo(ORDER);
         verify(walletPortOut).save(new WalletModel(CLIENT, new BigDecimal("6.40")));
         verify(loyaltyPortOut).earnPoints(CLIENT, SHOP, ORDER, 3);
         verify(loyaltyPortOut, never()).spendPoints(any(), any(), any(), anyInt());
@@ -83,9 +79,9 @@ class CartServiceTest {
         when(cartPortOut.markAsPaid(eq(CLIENT), eq(PaymentMode.WALLET), eq(new BigDecimal("0.80")), anyString(), anyString()))
                 .thenReturn(ORDER);
 
-        UUID orderId = cartService.checkout(CLIENT, PaymentMode.WALLET);
+        CheckoutModel checkout = cartService.checkout(CLIENT, PaymentMode.WALLET);
 
-        assertThat(orderId).isEqualTo(ORDER);
+        assertThat(checkout.getOrderId()).isEqualTo(ORDER);
         verifyNoInteractions(loyaltyPortOut);
     }
 
@@ -110,9 +106,9 @@ class CartServiceTest {
         when(cartPortOut.markAsPaid(eq(CLIENT), eq(PaymentMode.WALLET), any(), anyString(), anyString())).thenReturn(ORDER);
         doThrow(CartException.fidelityUnavailable()).when(loyaltyPortOut).earnPoints(CLIENT, SHOP, ORDER, 3);
 
-        UUID orderId = cartService.checkout(CLIENT, PaymentMode.WALLET);
+        CheckoutModel checkout = cartService.checkout(CLIENT, PaymentMode.WALLET);
 
-        assertThat(orderId).isEqualTo(ORDER);
+        assertThat(checkout.getOrderId()).isEqualTo(ORDER);
         verify(walletPortOut).save(new WalletModel(CLIENT, new BigDecimal("6.40")));
     }
 
@@ -125,9 +121,9 @@ class CartServiceTest {
         when(cartPortOut.markAsPaid(eq(CLIENT), eq(PaymentMode.POINTS), eq(BigDecimal.ZERO), anyString(), anyString()))
                 .thenReturn(ORDER);
 
-        UUID orderId = cartService.checkout(CLIENT, PaymentMode.POINTS);
+        CheckoutModel checkout = cartService.checkout(CLIENT, PaymentMode.POINTS);
 
-        assertThat(orderId).isEqualTo(ORDER);
+        assertThat(checkout.getOrderId()).isEqualTo(ORDER);
         verify(loyaltyPortOut).spendPoints(CLIENT, SHOP, ORDER, 36);
         verify(loyaltyPortOut, never()).earnPoints(any(), any(), any(), anyInt());
         verify(walletPortOut, never()).save(any());

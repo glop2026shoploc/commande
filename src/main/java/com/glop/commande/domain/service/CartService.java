@@ -1,11 +1,7 @@
 package com.glop.commande.domain.service;
 
 import com.glop.commande.domain.exception.CartException;
-import com.glop.commande.domain.model.CartLineModel;
-import com.glop.commande.domain.model.CartModel;
-import com.glop.commande.domain.model.CatalogueProductModel;
-import com.glop.commande.domain.model.PaymentMode;
-import com.glop.commande.domain.model.WalletModel;
+import com.glop.commande.domain.model.*;
 import com.glop.commande.domain.port.in.CartPortIn;
 import com.glop.commande.domain.port.out.CartPortOut;
 import com.glop.commande.domain.port.out.CatalogueProductPort;
@@ -127,7 +123,7 @@ public class CartService implements CartPortIn {
     }
 
     @Override
-    public UUID checkout(UUID clientId, PaymentMode paymentMode) {
+    public CheckoutModel checkout(UUID clientId, PaymentMode paymentMode) {
         CartModel cart = findCart(clientId);
         if (cart.isEmpty()) {
             throw CartException.emptyCart();
@@ -144,7 +140,7 @@ public class CartService implements CartPortIn {
         return paymentMode == PaymentMode.POINTS ? payWithPoints(cart) : payWithWallet(cart);
     }
 
-    private UUID payWithWallet(CartModel cart) {
+    private CheckoutModel payWithWallet(CartModel cart) {
         BigDecimal total = cart.total();
         WalletModel wallet = Optional.ofNullable(walletPortOut.findByClientId(cart.getClientId()))
                 .orElseGet(() -> new WalletModel(cart.getClientId(), BigDecimal.ZERO));
@@ -156,18 +152,20 @@ public class CartService implements CartPortIn {
 
         UUID orderId = markAsPaid(cart, PaymentMode.WALLET, total);
         int earnedPoints = earnedPoints(total);
-        if (earnedPoints > 0) {
-            try {
-                loyaltyPortOut.earnPoints(cart.getClientId(), cart.getShopId(), orderId, earnedPoints);
-            } catch (CartException e) {
-                // Le crédit des points ne bloque pas le paiement : la commande est payée quand même
-                log.warn("Points non crédités pour la commande {} ({} pts) : {}", orderId, earnedPoints, e.getMessage());
-            }
+        if (earnedPoints == 0) {
+            return new CheckoutModel(orderId, 0);
         }
-        return orderId;
+        try {
+            loyaltyPortOut.earnPoints(cart.getClientId(), cart.getShopId(), orderId, earnedPoints);
+            return new CheckoutModel(orderId, earnedPoints);
+        } catch (CartException e) {
+            // Le crédit des points ne bloque pas le paiement : la commande est payée quand même
+            log.warn("Points non crédités pour la commande {} ({} pts) : {}", orderId, earnedPoints, e.getMessage());
+            return new CheckoutModel(orderId, 0);
+        }
     }
 
-    private UUID payWithPoints(CartModel cart) {
+    private CheckoutModel payWithPoints(CartModel cart) {
         int points = 0;
         for (CartLineModel line : cart.getLines()) {
             if (line.getUnitPoints() == null) {
@@ -183,7 +181,7 @@ public class CartService implements CartPortIn {
         UUID orderId = markAsPaid(cart, PaymentMode.POINTS, BigDecimal.ZERO);
         // Appel distant en dernier : s'il échoue, la transaction annule le paiement
         loyaltyPortOut.spendPoints(cart.getClientId(), cart.getShopId(), orderId, points);
-        return orderId;
+        return new CheckoutModel(orderId, 0);
     }
 
     private UUID markAsPaid(CartModel cart, PaymentMode paymentMode, BigDecimal paidAmount) {

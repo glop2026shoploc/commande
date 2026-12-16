@@ -2,6 +2,7 @@ package com.glop.commande.in.restapi.controller;
 
 import com.glop.commande.domain.exception.CartException;
 import com.glop.commande.config.security.AuthenticatedUser;
+import com.glop.commande.domain.model.CheckoutModel;
 import com.glop.commande.domain.port.in.CartPortIn;
 import com.glop.commande.in.restapi.mapper.CartInMapper;
 import com.glop.commande.in.restapi.payload.cart.AddCartItemRequest;
@@ -77,8 +78,8 @@ public class CartController {
         if (request.paymentMode() == null) {
             throw CartException.invalidRequest("Le moyen de paiement est obligatoire.");
         }
-        UUID orderId = cartPortIn.checkout(clientId(user), request.paymentMode());
-        return new CheckoutPayload(orderId);
+        CheckoutModel checkoutModel = cartPortIn.checkout(clientId(user), request.paymentMode());
+        return new CheckoutPayload(checkoutModel.getOrderId(), checkoutModel.getEarnedPoints());
     }
 
     private static UUID clientId(AuthenticatedUser user) {
